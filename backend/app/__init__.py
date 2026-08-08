@@ -20,11 +20,21 @@ def create_app(config_object=None):
     from app.routes.auth import auth_bp
     from app.routes.onboarding import onboarding_bp
     from app.routes.farms import farms_bp
+    from app.routes.tasks import tasks_bp
+    from app.routes.notifications import notifications_bp
+    from app.routes.weather import weather_bp
+    from app.routes.finance import finance_bp
+    from app.routes.dashboard import dashboard_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(onboarding_bp, url_prefix="/api/onboarding")
     app.register_blueprint(farms_bp, url_prefix="/api/farms")
+    app.register_blueprint(tasks_bp, url_prefix="/api/tasks")
+    app.register_blueprint(notifications_bp, url_prefix="/api/notifications")
+    app.register_blueprint(weather_bp, url_prefix="/api/weather")
+    app.register_blueprint(finance_bp, url_prefix="/api/finance")
+    app.register_blueprint(dashboard_bp, url_prefix="/api/dashboard")
 
     @jwt.user_lookup_loader
     def _user_lookup(_jwt_header, jwt_data):

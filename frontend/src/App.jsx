@@ -8,6 +8,10 @@ import FarmerOnboarding from "./pages/onboarding/FarmerOnboarding";
 import FarmerDashboard from "./pages/farmer/FarmerDashboard";
 import FarmsPage from "./pages/farmer/FarmsPage";
 import FieldDetail from "./pages/farmer/FieldDetail";
+import WeatherCenter from "./pages/farmer/WeatherCenter";
+import TasksPage from "./pages/farmer/TasksPage";
+import FinancePage from "./pages/farmer/FinancePage";
+import CropsPage from "./pages/farmer/CropsPage";
 import Layout from "./components/Layout";
 
 function RequireAuth({ children }) {
@@ -53,6 +57,10 @@ export default function App() {
         <Route path="/farmer" element={<FarmerDashboard />} />
         <Route path="/farmer/farm" element={<FarmsPage />} />
         <Route path="/farmer/farm/:farmId/field/:fieldId" element={<FieldDetail />} />
+        <Route path="/farmer/crops" element={<CropsPage />} />
+        <Route path="/farmer/weather" element={<WeatherCenter />} />
+        <Route path="/farmer/tasks" element={<TasksPage />} />
+        <Route path="/farmer/finance" element={<FinancePage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

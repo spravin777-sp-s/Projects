@@ -1,5 +1,14 @@
-import { Outlet, Link, useNavigate } from "react-router-dom";
+import { Outlet, Link, useNavigate, NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+
+const NAV = [
+  { to: "/farmer", label: "Home", end: true },
+  { to: "/farmer/farm", label: "Farm" },
+  { to: "/farmer/crops", label: "Crops" },
+  { to: "/farmer/weather", label: "Weather" },
+  { to: "/farmer/tasks", label: "Tasks" },
+  { to: "/farmer/finance", label: "Finance" },
+];
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -19,11 +28,24 @@ export default function Layout() {
           </Link>
           <div className="topbar-right">
             <span className="muted">{user?.name}</span>
-            <Link to="/farmer/farm" style={{ fontSize: 14 }}>My Farm</Link>
             <button onClick={doLogout}>Log out</button>
           </div>
         </div>
       </header>
+      <nav className="subnav">
+        <div className="container subnav-inner">
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) => "nav-link" + (isActive ? " active" : "")}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
       <main className="container page">
         <Outlet />
       </main>

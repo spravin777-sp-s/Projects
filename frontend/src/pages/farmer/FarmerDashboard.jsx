@@ -1,101 +1,188 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { getFarmerProfile, listFarms } from "../../api/endpoints";
+import { getDashboard, completeTask } from "../../api/endpoints";
+
+const PRIORITY_COLORS = { low: "var(--neutral-500)", medium: "var(--sky)", high: "var(--amber)", critical: "var(--red)" };
+
+function fmtINR(n) {
+  if (n == null) return "—";
+  const sign = n < 0 ? "-" : "";
+  return sign + "₹" + Math.abs(Math.round(n)).toLocaleString("en-IN");
+}
 
 export default function FarmerDashboard() {
   const { user } = useAuth();
-  const [profile, setProfile] = useState(null);
-  const [farms, setFarms] = useState([]);
+  const [dash, setDash] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    Promise.all([getFarmerProfile(), listFarms()])
-      .then(([p, f]) => {
-        setProfile(p.profile);
-        setFarms(f);
-      })
+  const load = useCallback(() => {
+    setLoading(true);
+    getDashboard()
+      .then(setDash)
+      .catch((e) => setError(e.response?.data?.error || "Failed to load dashboard"))
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="muted">Loading your farm…</p>;
+  useEffect(() => { load(); }, [load]);
 
-  const completion = profile?.completion_pct ?? 0;
+  if (loading) return <p className="muted">Loading your farm…</p>;
+  if (error) return <p className="error">{error}</p>;
+  if (!dash) return null;
+
   const greeting = `Good morning, ${user?.name?.split(" ")[0] || "farmer"}.`;
-  const cropWord = profile?.onboarding_crop && profile.onboarding_crop !== "not_sure"
-    ? profile.onboarding_crop
-    : "your crop";
+  const w = dash.weather?.current;
+  const fin = dash.finance;
+  const completion = dash.profile_completion ?? 0;
+
+  const handleComplete = async (taskId) => {
+    await completeTask(taskId);
+    load();
+  };
 
   return (
     <div>
-      <h1 className="page-title">{greeting}</h1>
-      <p className="page-sub">Your farm today</p>
-
-      <div className="brief">
-        <span className="label">AI Daily Brief</span>
-        <h2>
-          Welcome to your dashboard. Weather and a full AI brief arrive in the next phase — for now your land,
-          crop ({cropWord}) and farm setup are ready to go.
-        </h2>
-        <p>
-          {farms.length
-            ? `You have ${farms.length} farm${farms.length > 1 ? "s" : ""} with ${farms.reduce((n, f) => n + (f.fields?.length || 0), 0)} field(s).`
-            : "Add your first farm and field to start tracking land, crops and money."}
-        </p>
-        <div className="why">Phase 0 · Foundation — daily AI brief and live weather arrive in Phase 1 & 2.</div>
+      <div className="dash-head">
+        <div>
+          <h1 className="page-title">{greeting}</h1>
+          <p className="page-sub">
+            {w ? (
+              <>
+                {dash.weather.emoji} {w.temperature_c != null ? `${Math.round(w.temperature_c)}°C` : "—"}
+                {w.rain_probability_pct != null ? ` · Rain ${Math.round(w.rain_probability_pct)}%` : ""}
+                {" · "}
+                {dash.weather.description}
+              </>
+            ) : "Your farm today"}
+          </p>
+        </div>
+        <button className="btn secondary" onClick={load} style={{ width: "auto" }}>↻ Refresh</button>
       </div>
 
+      {/* AI Daily Brief — rule-based now, AI in Phase 2 */}
+      <div className="brief">
+        <span className="label">Daily Farm Brief</span>
+        <ul className="brief-lines">
+          {dash.brief.lines.map((line, i) => <li key={i}>{line}</li>)}
+        </ul>
+        <div className="why">
+          {dash.brief.is_ai ? "AI-generated · tap any line for Why?" : "Rule-based summary · AI Daily Brief arrives in Phase 2."}
+        </div>
+      </div>
+
+      {/* Master metrics */}
       <div className="stat-grid">
         <div className="stat">
           <div className="k">Weather</div>
-          <div className="v muted" style={{ fontSize: 15 }}>— · Rain —%</div>
-          <span className="muted" style={{ fontSize: 12 }}>Live in Phase 1</span>
-        </div>
-        <div className="stat">
-          <div className="k">Crop health</div>
-          <div className="v green">—%</div>
-          <span className="muted" style={{ fontSize: 12 }}>Live in Phase 2</span>
+          <div className="v sky">{w?.temperature_c != null ? `${Math.round(w.temperature_c)}°C` : "—"}</div>
+          <span className="muted" style={{ fontSize: 12 }}>
+            {w?.rain_probability_pct != null ? `Rain ${Math.round(w.rain_probability_pct)}%` : "—"} · {dash.weather?.description || ""}
+          </span>
         </div>
         <div className="stat">
           <div className="k">Farm profit</div>
-          <div className="v amber">—%</div>
-          <span className="muted" style={{ fontSize: 12 }}>Live in Phase 1</span>
+          <div className={fin.profit >= 0 ? "v green" : "v red"}>
+            {fmtINR(fin.profit)}
+          </div>
+          <span className="muted" style={{ fontSize: 12 }}>
+            {fin.has_budget ? `Budget: ${fmtINR(fin.total_budget)}` : "Set a budget in Finance"}
+          </span>
+        </div>
+        <div className="stat">
+          <div className="k">Tasks today</div>
+          <div className="v">{dash.task_counts.today}</div>
+          <span className="muted" style={{ fontSize: 12 }}>
+            {dash.task_counts.pending} pending · {dash.notifications.unread_count} alerts
+          </span>
         </div>
       </div>
 
-      <div className="dash-grid">
+      {/* Alerts */}
+      {dash.alerts.length > 0 && (
+        <div className="panel" style={{ marginTop: 16 }}>
+          <h3>⚠ Weather Alerts</h3>
+          <ul className="list">
+            {dash.alerts.map((a) => (
+              <li key={a.id}>
+                <div>
+                  <strong style={{ color: PRIORITY_COLORS[a.priority] }}>{a.title}</strong>
+                  <p className="muted" style={{ fontSize: 13, margin: "2px 0 0" }}>{a.body}</p>
+                </div>
+                <Link to="/farmer/weather" className="btn secondary" style={{ width: "auto", padding: "6px 10px", fontSize: 13 }}>View</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Two-column: tasks + finance */}
+      <div className="dash-grid" style={{ marginTop: 16 }}>
         <div className="panel">
-          <h3>Farm setup</h3>
-          {farms.length === 0 ? (
-            <p className="empty">No farms yet. Add your first farm to get started.</p>
+          <h3>Today's Tasks</h3>
+          {dash.tasks_today.length === 0 ? (
+            <p className="empty">No tasks due today.</p>
           ) : (
             <ul className="list">
-              {farms.map((f) => (
-                <li key={f.id}>
-                  <span>
-                    {f.name}
-                    {f.total_area_acres ? ` · ${f.total_area_acres} acres` : ""}
-                    {" — "}
-                    <span className="muted">{f.fields?.length || 0} field(s)</span>
-                  </span>
-                  <Link to="/farmer/farm" className="btn secondary" style={{ width: "auto", padding: "6px 10px", fontSize: 13 }}>
-                    Manage
-                  </Link>
+              {dash.tasks_today.map((t) => (
+                <li key={t.id}>
+                  <div>
+                    <span style={{ color: PRIORITY_COLORS[t.priority] }}>●</span> {t.title}
+                    <span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>{t.task_type}</span>
+                  </div>
+                  <div className="row-actions">
+                    <button className="btn secondary" style={{ width: "auto", padding: "6px 10px", fontSize: 13 }} onClick={() => handleComplete(t.id)}>Done</button>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
-          <Link to="/farmer/farm" className="btn" style={{ marginTop: 14 }}>Add or manage farms</Link>
+          <Link to="/farmer/tasks" className="btn secondary" style={{ marginTop: 14, width: "auto", fontSize: 13 }}>All tasks</Link>
+        </div>
+
+        <div className="panel">
+          <h3>Financial Snapshot</h3>
+          <div className="fin-mini">
+            <div className="fin-row"><span className="muted">Budget</span><strong>{fmtINR(fin.total_budget)}</strong></div>
+            <div className="fin-row"><span className="muted">Spent</span><strong style={{ color: "var(--red)" }}>{fmtINR(fin.total_expenses)}</strong></div>
+            <div className="fin-row"><span className="muted">Income</span><strong style={{ color: "var(--green-700)" }}>{fmtINR(fin.total_income)}</strong></div>
+            <div className="fin-row"><span className="muted">Remaining</span><strong>{fmtINR(fin.remaining)}</strong></div>
+            <div className="fin-row"><span className="muted">Profit</span><strong className={fin.profit >= 0 ? "green" : "red"} style={{ color: fin.profit >= 0 ? "var(--green-700)" : "var(--red)" }}>{fmtINR(fin.profit)}</strong></div>
+          </div>
+          <Link to="/farmer/finance" className="btn secondary" style={{ marginTop: 14, width: "auto", fontSize: 13 }}>Manage finance</Link>
+        </div>
+      </div>
+
+      {/* Active crops + profile */}
+      <div className="dash-grid" style={{ marginTop: 16 }}>
+        <div className="panel">
+          <h3>Active Crops ({dash.farm_stats.active_crop_count})</h3>
+          {dash.crops.length === 0 ? (
+            <p className="empty">No active crops. Assign a crop to a field.</p>
+          ) : (
+            <ul className="list">
+              {dash.crops.map((c) => (
+                <li key={c.id}>
+                  <span style={{ textTransform: "capitalize" }}>
+                    {c.crop_name}{c.variety ? ` (${c.variety})` : ""}
+                  </span>
+                  <span className="est-tag">{c.status}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link to="/farmer/crops" className="btn secondary" style={{ marginTop: 14, width: "auto", fontSize: 13 }}>View crops</Link>
         </div>
 
         <div className="panel muted">
-          <h3>Profile completion</h3>
+          <h3>Profile Completion</h3>
           <div className="progress-bar"><div style={{ width: `${completion}%` }} /></div>
           <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>
-            {completion}% complete. Soil, finance, machinery and preferences unlock contextually — no wall of forms.
+            {completion}% complete. Deep setup unlocks contextually — soil, finance, machinery.
           </p>
           <div className="setup-actions">
-            <Link to="/farmer/farm" className="btn secondary">Add farm info</Link>
+            <Link to="/farmer/farm" className="btn secondary">Manage farm</Link>
+            <Link to="/farmer/finance" className="btn secondary">Set budget</Link>
           </div>
         </div>
       </div>
