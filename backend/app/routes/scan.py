@@ -11,7 +11,7 @@ from flask_jwt_extended import get_jwt_identity, jwt_required
 from app.extensions import db
 from app.models.farm import CropAssignment
 from app.models.scan import CropScan
-from app.services import scanner_service
+from app.services import scanner_service, gamification_service
 from app.utils.validators import uid_from_identity
 
 scan_bp = Blueprint("scan", __name__)
@@ -81,7 +81,12 @@ def upload_scan():
         crop_assignment_id=crop_assignment_id,
     )
 
-    return jsonify({"scan": scan.to_dict()}), 201
+    # Gamification: update scan-upload streak + award badges (Part O.5)
+    gamification_result = gamification_service.record_scan_activity(uid)
+
+    result = scan.to_dict()
+    result["gamification"] = gamification_result
+    return jsonify({"scan": result}), 201
 
 
 @scan_bp.route("", methods=["GET"])

@@ -7,6 +7,7 @@ from flask_jwt_extended import (
 )
 
 from app.extensions import db
+from app.models.profile import FarmerProfile, CompanyProfile
 from app.models.user import Role, User
 from app.utils.validators import validate_password, validate_phone
 
@@ -103,4 +104,14 @@ def me():
     user = db.session.get(User, int(uid))
     if not user:
         return jsonify({"error": "User not found"}), 404
-    return jsonify({"user": user.to_dict()})
+    data = user.to_dict()
+    # Include farmer/company profile for location + onboarding data
+    if user.role == Role.FARMER:
+        prof = FarmerProfile.query.filter_by(user_id=user.id).first()
+        if prof:
+            data["profile"] = prof.to_dict()
+    elif user.role == Role.COMPANY:
+        prof = CompanyProfile.query.filter_by(user_id=user.id).first()
+        if prof:
+            data["profile"] = prof.to_dict()
+    return jsonify({"user": data})

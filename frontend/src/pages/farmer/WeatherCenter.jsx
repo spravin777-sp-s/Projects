@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { getCurrentWeather, getWeatherAlerts } from "../../api/endpoints";
+import { useAuth } from "../../context/AuthContext";
+import { useLiteMode } from "../../context/LiteModeContext";
+
+// Lazy-load the 3D globe so three.js doesn't bloat the initial bundle (Part N.6)
+const WeatherGlobe = lazy(() => import("../../components/WeatherGlobe"));
 
 function fmtDay(iso) {
   if (!iso) return "";
@@ -11,6 +16,9 @@ export default function WeatherCenter() {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { user } = useAuth();
+  const { lite, setLite } = useLiteMode();
+  const profile = user?.profile;
 
   const load = () => {
     setLoading(true);
@@ -33,6 +41,11 @@ export default function WeatherCenter() {
   const w = weather;
   const daily = w?.daily;
   const hourly = w?.hourly;
+  const location = profile ? {
+    lat: profile.latitude,
+    lng: profile.longitude,
+    label: profile.location_label,
+  } : null;
 
   return (
     <div>
@@ -118,11 +131,82 @@ export default function WeatherCenter() {
         </div>
       )}
 
+      {/* Weather Globe (3D) or 2D map fallback (Part F.4 + N.6) */}
+      <div className="panel" style={{ marginTop: 16 }}>
+        {!lite && (
+          <Suspense fallback={<p className="muted">Loading 3D globe…</p>}>
+            <WeatherGlobe weather={w} location={location} />
+          </Suspense>
+        )}
+        {/* If globe returned null (Lite mode / no WebGL), show the 2D map */}
+        <LiteMapFallback weather={w} location={location} />
+      </div>
+
+      {/* Lite mode toggle */}
+      <div className="panel" style={{ marginTop: 16 }}>
+        <label className="lite-toggle-row">
+          <span>
+            <strong>Lite Mode</strong>
+            <p className="muted" style={{ fontSize: 12, margin: "4px 0 0" }}>
+              Disables 3D visuals and heavy animation for low-end devices or metered data.
+            </p>
+          </span>
+          <label className="switch">
+            <input type="checkbox" checked={lite} onChange={(e) => setLite(e.target.checked)} />
+            <span className="slider"></span>
+          </label>
+        </label>
+      </div>
+
       <div className="panel muted" style={{ marginTop: 16 }}>
         <p className="muted" style={{ fontSize: 13 }}>
-          Data from Open-Meteo. The 2D map view is the default; the cinematic 3D Weather Globe arrives in Phase 5 as a progressive enhancement.
+          Data from Open-Meteo. The 3D Weather Globe is a progressive enhancement —
+          the 2D map is the default fallback for low-end devices or poor connectivity.
+          {lite && " Lite mode is currently active — 3D visuals disabled."}
         </p>
       </div>
     </div>
   );
+}
+
+function LiteMapFallback({ weather, location }) {
+  const { lite } = useLiteMode();
+  // Only render the 2D fallback when the globe is disabled
+  // (The globe component returns null in Lite mode or when WebGL is unavailable)
+  if (!lite) {
+    // Still need to check WebGL — the globe handles this internally,
+    // but we show the 2D map alongside as a "view as map" option
+  }
+  return (
+    <div className="weather-2d-map">
+      <h4>2D Weather Map</h4>
+      <div className="map-2d-grid">
+        <div className="map-2d-cell" style={{ background: "var(--sky)" }}>
+          <span>Rainfall</span>
+          <strong>{w_val(weather, "rain_probability_pct")}%</strong>
+        </div>
+        <div className="map-2d-cell" style={{ background: "var(--amber)" }}>
+          <span>Temperature</span>
+          <strong>{w_val(weather, "temperature_c") != null ? `${Math.round(weather.temperature_c)}°C` : "—"}</strong>
+        </div>
+        <div className="map-2d-cell" style={{ background: "#6b9bd1" }}>
+          <span>Wind</span>
+          <strong>{w_val(weather, "wind_speed_kmh") != null ? `${Math.round(weather.wind_speed_kmh)} km/h` : "—"}</strong>
+        </div>
+        <div className="map-2d-cell" style={{ background: "var(--green-500)" }}>
+          <span>Humidity</span>
+          <strong>{w_val(weather, "humidity_pct") != null ? `${Math.round(weather.humidity_pct)}%` : "—"}</strong>
+        </div>
+      </div>
+      {location?.label && (
+        <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+          📍 {location.label}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function w_val(w, key) {
+  return w && w[key] != null ? w[key] : null;
 }

@@ -6,6 +6,7 @@ from sqlalchemy import or_
 
 from app.extensions import db
 from app.models.task import Task
+from app.services import gamification_service
 from app.utils.validators import uid_from_identity
 
 tasks_bp = Blueprint("tasks", __name__)
@@ -108,6 +109,7 @@ def update_task(task_id):
         task.due_at = _parse_dt(data["due_at"])
 
     if "status" in data and data["status"] in VALID_STATUSES:
+        was_completed = task.status == "completed"
         task.status = data["status"]
         if data["status"] == "completed":
             task.completed_at = datetime.now(timezone.utc)
@@ -115,7 +117,16 @@ def update_task(task_id):
             task.completed_at = None
 
     db.session.commit()
-    return jsonify({"task": task.to_dict()})
+
+    # Gamification: update task-completion streak when a task is newly completed (Part O.5)
+    gamification_result = None
+    if task.status == "completed" and not was_completed:
+        gamification_result = gamification_service.record_task_activity(uid)
+
+    result = {"task": task.to_dict()}
+    if gamification_result:
+        result["gamification"] = gamification_result
+    return jsonify(result)
 
 
 @tasks_bp.route("/<int:task_id>", methods=["DELETE"])
@@ -140,4 +151,10 @@ def complete_task(task_id):
     task.status = "completed"
     task.completed_at = datetime.now(timezone.utc)
     db.session.commit()
-    return jsonify({"task": task.to_dict()})
+
+    # Gamification: update task-completion streak (Part O.5)
+    gamification_result = gamification_service.record_task_activity(uid)
+
+    result = {"task": task.to_dict()}
+    result["gamification"] = gamification_result
+    return jsonify(result)

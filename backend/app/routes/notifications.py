@@ -3,6 +3,7 @@ from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from app.extensions import db
 from app.models.task import Notification
+from app.services import sms_notification_service
 from app.utils.validators import uid_from_identity
 
 notifications_bp = Blueprint("notifications", __name__)
@@ -44,3 +45,16 @@ def mark_all_read():
     )
     db.session.commit()
     return jsonify({"marked_read": True})
+
+
+@notifications_bp.route("/sms-channels", methods=["GET"])
+@jwt_required()
+def list_sms_channels():
+    """List SMS/WhatsApp deliveries for this farmer (audit/debug, Part H.5).
+
+    Shows which CRITICAL/HIGH alerts were mirrored to non-app channels,
+    with masked phone numbers — the full number is never echoed.
+    """
+    uid = uid_from_identity(get_jwt_identity())
+    channels = sms_notification_service.list_sms_channels(uid)
+    return jsonify({"channels": channels})

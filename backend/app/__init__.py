@@ -34,6 +34,7 @@ def create_app(config_object=None):
     from app.routes.regional_alerts import regional_bp
     from app.routes.experts import experts_bp
     from app.routes.community import community_bp
+    from app.routes.gamification import gamification_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
@@ -54,6 +55,7 @@ def create_app(config_object=None):
     app.register_blueprint(regional_bp, url_prefix="/api/regional-alerts")
     app.register_blueprint(experts_bp, url_prefix="/api/experts")
     app.register_blueprint(community_bp, url_prefix="/api/community")
+    app.register_blueprint(gamification_bp, url_prefix="/api/gamification")
 
     @jwt.user_lookup_loader
     def _user_lookup(_jwt_header, jwt_data):

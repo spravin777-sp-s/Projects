@@ -31,6 +31,8 @@ from app.models.community import (
     CommunityGroup, CommunityPost, CommunityReply,
     COMMUNITY_POST_TYPES, COMMUNITY_REPLY_STATUSES,
 )
+from app.models.gamification import StreakRecord, Badge
+from app.models.notifications import NotificationChannel, SmsDelivery
 
 __all__ = [
     "User",
@@ -92,4 +94,9 @@ __all__ = [
     "CommunityReply",
     "COMMUNITY_POST_TYPES",
     "COMMUNITY_REPLY_STATUSES",
+    # Phase 5
+    "StreakRecord",
+    "Badge",
+    "NotificationChannel",
+    "SmsDelivery",
 ]

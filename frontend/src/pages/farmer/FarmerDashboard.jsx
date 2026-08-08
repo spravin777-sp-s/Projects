@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { getDashboard, completeTask, acceptRecommendation, ignoreRecommendation } from "../../api/endpoints";
+import GamificationWidget from "../../components/GamificationWidget";
 
 const PRIORITY_COLORS = { low: "var(--neutral-500)", medium: "var(--sky)", high: "var(--amber)", critical: "var(--red)" };
 
@@ -225,6 +226,9 @@ export default function FarmerDashboard() {
           </ul>
         </div>
       )}
+
+      {/* Gamification widget (Part O.5) — streaks & badges, never punitive */}
+      <GamificationWidget />
     </div>
   );
 }

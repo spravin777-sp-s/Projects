@@ -1,5 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { uploadScan, listScans, confirmScan, followUpScan } from "../../api/endpoints";
+import { compressImage, fileToBase64 } from "../../utils/imageCompress.js";
+import { isOnline, enqueueAction } from "../../utils/offlineQueue.js";
 
 const PRIORITY_COLORS = { low: "var(--green-500)", medium: "var(--amber)", high: "var(--red)" };
 
@@ -43,16 +45,34 @@ export default function CropScanner() {
     setUploading(true);
     setError("");
     try {
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        const base64 = ev.target.result.split(",")[1];
-        await uploadScan({ image_base64: base64, image_mime: selectedFile.type, crop_name: cropName });
+      // Compress image before upload (Part N.6 — low-bandwidth optimization)
+      const compressed = await compressImage(selectedFile);
+      const base64 = await fileToBase64(compressed);
+
+      // If offline, queue the upload for when connectivity returns (Part N.6)
+      if (!isOnline()) {
+        enqueueAction("post", "/scan", {
+          image_base64: base64,
+          image_mime: compressed.type,
+          crop_name: cropName,
+        }, `Scan upload: ${cropName}`);
+        setError("You're offline. Scan saved and will upload automatically when you reconnect.");
         setSelectedFile(null);
         setPreview(null);
         if (fileRef.current) fileRef.current.value = "";
-        load();
-      };
-      reader.readAsDataURL(selectedFile);
+        setUploading(false);
+        return;
+      }
+
+      await uploadScan({
+        image_base64: base64,
+        image_mime: compressed.type,
+        crop_name: cropName,
+      });
+      setSelectedFile(null);
+      setPreview(null);
+      if (fileRef.current) fileRef.current.value = "";
+      load();
     } catch (err) {
       setError(err.response?.data?.error || "Upload failed");
     } finally {

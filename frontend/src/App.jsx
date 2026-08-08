@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import PublicHome from "./pages/PublicHome";
+import WeatherPreview from "./pages/WeatherPreview";
 import RoleSelect from "./pages/auth/RoleSelect";
 import RegisterFarmer from "./pages/auth/RegisterFarmer";
 import Login from "./pages/auth/Login";
@@ -48,6 +49,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<PublicHome />} />
+      <Route path="/weather" element={<WeatherPreview />} />
       <Route path="/auth/register" element={<RoleSelect />} />
       <Route path="/auth/register/farmer" element={<RegisterFarmer />} />
       <Route path="/auth/register/company" element={<RegisterFarmer />} />

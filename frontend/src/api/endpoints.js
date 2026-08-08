@@ -541,3 +541,15 @@ export async function upvoteCommunityReply(id) {
   const { data } = await api.post(`/community/replies/${id}/upvote`);
   return data;
 }
+
+// ---- Gamification (Part O.5) ----
+export async function getGamificationStats() {
+  const { data } = await api.get("/gamification/stats");
+  return data;
+}
+
+// ---- SMS Channels (Part H.5) ----
+export async function listSmsChannels() {
+  const { data } = await api.get("/notifications/sms-channels");
+  return data.channels;
+}
