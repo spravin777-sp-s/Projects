@@ -425,3 +425,119 @@ export async function reviewLaborApplication(id, decision) {
   const { data } = await api.post(`/labor/applications/${id}/review`, { decision });
   return data.application;
 }
+
+// ============ Phase 4: India-Specific Differentiators ============
+
+// ---- Government Schemes & Insurance (Part J.3) ----
+export async function listSchemes(category) {
+  const { data } = await api.get("/schemes/", { params: { category } });
+  return data;
+}
+
+export async function getSchemeMatches() {
+  const { data } = await api.get("/schemes/matches");
+  return data;
+}
+
+export async function updateSchemeEnrollment(matchId, payload) {
+  const { data } = await api.patch(`/schemes/matches/${matchId}/enrollment`, payload);
+  return data.match;
+}
+
+export async function listInsurancePolicies() {
+  const { data } = await api.get("/schemes/insurance/policies");
+  return data.policies;
+}
+
+export async function addInsurancePolicy(payload) {
+  const { data } = await api.post("/schemes/insurance/policies", payload);
+  return data.policy;
+}
+
+export async function fileInsuranceClaim(payload) {
+  const { data } = await api.post("/schemes/insurance/claims", payload);
+  return data;
+}
+
+export async function submitInsuranceClaim(claimId) {
+  const { data } = await api.post(`/schemes/insurance/claims/${claimId}/submit`);
+  return data;
+}
+
+export async function listInsuranceClaims() {
+  const { data } = await api.get("/schemes/insurance/claims");
+  return data.claims;
+}
+
+// ---- Regional Pest & Disease Network (Part E.4) ----
+export async function listRegionalAlerts(params = {}) {
+  const { data } = await api.get("/regional-alerts/", { params });
+  return data;
+}
+
+export async function contributeScan(scanId, consent = true) {
+  const { data } = await api.post("/regional-alerts/contributions", { scan_id: scanId, consent });
+  return data;
+}
+
+export async function withdrawScanContribution(scanId) {
+  const { data } = await api.post(`/regional-alerts/contributions/${scanId}/withdraw`);
+  return data;
+}
+
+// ---- Expert & Agronomist Consultation (Part J.1) ----
+export async function listExperts(params = {}) {
+  const { data } = await api.get("/experts/", { params });
+  return data;
+}
+
+export async function getExpert(id) {
+  const { data } = await api.get(`/experts/${id}`);
+  return data.expert;
+}
+
+export async function requestConsultation(payload) {
+  const { data } = await api.post("/experts/consultations", payload);
+  return data.consultation;
+}
+
+export async function listMyConsultations() {
+  const { data } = await api.get("/experts/consultations");
+  return data.consultations;
+}
+
+export async function rateConsultation(id, rating) {
+  const { data } = await api.post(`/experts/consultations/${id}/rate`, { rating });
+  return data.consultation;
+}
+
+// ---- Community & Knowledge Layer (Part J.2) ----
+export async function listCommunityPosts(params = {}) {
+  const { data } = await api.get("/community/posts", { params });
+  return data;
+}
+
+export async function getCommunityPost(id) {
+  const { data } = await api.get(`/community/posts/${id}`);
+  return data;
+}
+
+export async function createCommunityPost(payload) {
+  const { data } = await api.post("/community/posts", payload);
+  return data.post;
+}
+
+export async function upvoteCommunityPost(id) {
+  const { data } = await api.post(`/community/posts/${id}/upvote`);
+  return data;
+}
+
+export async function createCommunityReply(postId, body) {
+  const { data } = await api.post(`/community/posts/${postId}/replies`, { body });
+  return data;
+}
+
+export async function upvoteCommunityReply(id) {
+  const { data } = await api.post(`/community/replies/${id}/upvote`);
+  return data;
+}

@@ -12,6 +12,10 @@ const NAV = [
   { to: "/farmer/finance", label: "Finance" },
   { to: "/farmer/marketplace", label: "Market" },
   { to: "/farmer/equipment", label: "Equipment" },
+  { to: "/farmer/schemes", label: "Schemes" },
+  { to: "/farmer/regional-alerts", label: "Alerts" },
+  { to: "/farmer/experts", label: "Experts" },
+  { to: "/farmer/community", label: "Community" },
 ];
 
 export default function Layout() {

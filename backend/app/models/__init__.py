@@ -16,6 +16,21 @@ from app.models.equipment_labor import (
     MACHINE_TYPES, EQUIPMENT_BOOKING_STATUSES,
     LABOR_TYPES, LABOR_POST_STATUSES, LABOR_APPLICATION_STATUSES,
 )
+from app.models.schemes import (
+    GovernmentScheme, SchemeEligibilityMatch, InsurancePolicy, InsuranceClaim,
+    SCHEME_CATEGORIES, INSURANCE_TYPES, INSURANCE_CLAIM_STATUSES, CLAIM_TRIGGERS,
+)
+from app.models.regional_alerts import (
+    RegionalPestReport, ScanContribution, ALERT_PRIORITIES,
+)
+from app.models.experts import (
+    ExpertProfile, Consultation,
+    EXPERT_TYPES, CONSULTATION_TYPES, CONSULTATION_STATUSES,
+)
+from app.models.community import (
+    CommunityGroup, CommunityPost, CommunityReply,
+    COMMUNITY_POST_TYPES, COMMUNITY_REPLY_STATUSES,
+)
 
 __all__ = [
     "User",
@@ -55,4 +70,26 @@ __all__ = [
     "LABOR_TYPES",
     "LABOR_POST_STATUSES",
     "LABOR_APPLICATION_STATUSES",
+    # Phase 4
+    "GovernmentScheme",
+    "SchemeEligibilityMatch",
+    "InsurancePolicy",
+    "InsuranceClaim",
+    "SCHEME_CATEGORIES",
+    "INSURANCE_TYPES",
+    "INSURANCE_CLAIM_STATUSES",
+    "CLAIM_TRIGGERS",
+    "RegionalPestReport",
+    "ScanContribution",
+    "ALERT_PRIORITIES",
+    "ExpertProfile",
+    "Consultation",
+    "EXPERT_TYPES",
+    "CONSULTATION_TYPES",
+    "CONSULTATION_STATUSES",
+    "CommunityGroup",
+    "CommunityPost",
+    "CommunityReply",
+    "COMMUNITY_POST_TYPES",
+    "COMMUNITY_REPLY_STATUSES",
 ]

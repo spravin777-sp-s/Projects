@@ -10,7 +10,7 @@ def test_health(client):
 def test_index(client):
     res = client.get("/")
     assert res.status_code == 200
-    assert res.get_json()["phase"] == "3-ecosystem"
+    assert res.get_json()["phase"] == "4-india-differentiators"
 
 
 def test_list_roles_excludes_admin(client):

@@ -35,7 +35,7 @@ export default function PublicHome() {
           )}
         </div>
         <p style={{ marginTop: 32, fontSize: 12, opacity: 0.6 }}>
-          Phase 3 · Ecosystem — marketplace, company portal & farmer-to-farmer rentals
+          Phase 4 · India-Specific — government schemes, crop insurance, regional pest network, expert consultation & community
         </p>
       </div>
     </div>

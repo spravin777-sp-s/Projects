@@ -17,6 +17,10 @@ import AIAdvisor from "./pages/farmer/AIAdvisor";
 import CropScanner from "./pages/farmer/CropScanner";
 import Marketplace from "./pages/farmer/Marketplace";
 import EquipmentLabor from "./pages/farmer/EquipmentLabor";
+import Schemes from "./pages/farmer/Schemes";
+import RegionalAlerts from "./pages/farmer/RegionalAlerts";
+import Experts from "./pages/farmer/Experts";
+import Community from "./pages/farmer/Community";
 import CompanyPortal from "./pages/company/CompanyPortal";
 import Layout from "./components/Layout";
 import CompanyLayout from "./components/CompanyLayout";
@@ -88,6 +92,10 @@ export default function App() {
         <Route path="/farmer/scan" element={<CropScanner />} />
         <Route path="/farmer/marketplace" element={<Marketplace />} />
         <Route path="/farmer/equipment" element={<EquipmentLabor />} />
+        <Route path="/farmer/schemes" element={<Schemes />} />
+        <Route path="/farmer/regional-alerts" element={<RegionalAlerts />} />
+        <Route path="/farmer/experts" element={<Experts />} />
+        <Route path="/farmer/community" element={<Community />} />
       </Route>
 
       <Route

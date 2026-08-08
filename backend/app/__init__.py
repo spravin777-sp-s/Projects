@@ -30,6 +30,10 @@ def create_app(config_object=None):
     from app.routes.company import company_bp
     from app.routes.marketplace import marketplace_bp
     from app.routes.equipment_labor import equipment_bp, labor_bp
+    from app.routes.schemes import schemes_bp
+    from app.routes.regional_alerts import regional_bp
+    from app.routes.experts import experts_bp
+    from app.routes.community import community_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
@@ -46,6 +50,10 @@ def create_app(config_object=None):
     app.register_blueprint(marketplace_bp, url_prefix="/api/marketplace")
     app.register_blueprint(equipment_bp, url_prefix="/api/equipment")
     app.register_blueprint(labor_bp, url_prefix="/api/labor")
+    app.register_blueprint(schemes_bp, url_prefix="/api/schemes")
+    app.register_blueprint(regional_bp, url_prefix="/api/regional-alerts")
+    app.register_blueprint(experts_bp, url_prefix="/api/experts")
+    app.register_blueprint(community_bp, url_prefix="/api/community")
 
     @jwt.user_lookup_loader
     def _user_lookup(_jwt_header, jwt_data):
