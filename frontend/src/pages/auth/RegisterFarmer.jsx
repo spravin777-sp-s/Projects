@@ -24,8 +24,7 @@ export default function RegisterFarmer() {
       if (role === "farmer") {
         navigate("/onboarding/farmer");
       } else {
-        // Company onboarding form lives in a later phase; route to home for now.
-        navigate("/");
+        navigate("/onboarding/company");
       }
     } catch (err) {
       setError(err.response?.data?.error || "Could not register. Try again.");

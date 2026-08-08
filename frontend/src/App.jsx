@@ -5,6 +5,7 @@ import RoleSelect from "./pages/auth/RoleSelect";
 import RegisterFarmer from "./pages/auth/RegisterFarmer";
 import Login from "./pages/auth/Login";
 import FarmerOnboarding from "./pages/onboarding/FarmerOnboarding";
+import CompanyOnboarding from "./pages/onboarding/CompanyOnboarding";
 import FarmerDashboard from "./pages/farmer/FarmerDashboard";
 import FarmsPage from "./pages/farmer/FarmsPage";
 import FieldDetail from "./pages/farmer/FieldDetail";
@@ -14,7 +15,11 @@ import FinancePage from "./pages/farmer/FinancePage";
 import CropsPage from "./pages/farmer/CropsPage";
 import AIAdvisor from "./pages/farmer/AIAdvisor";
 import CropScanner from "./pages/farmer/CropScanner";
+import Marketplace from "./pages/farmer/Marketplace";
+import EquipmentLabor from "./pages/farmer/EquipmentLabor";
+import CompanyPortal from "./pages/company/CompanyPortal";
 import Layout from "./components/Layout";
+import CompanyLayout from "./components/CompanyLayout";
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth();
@@ -26,6 +31,12 @@ function RequireAuth({ children }) {
 function RequireFarmer({ children }) {
   const { user } = useAuth();
   if (user?.role !== "farmer") return <Navigate to="/" replace />;
+  return children;
+}
+
+function RequireCompany({ children }) {
+  const { user } = useAuth();
+  if (user?.role !== "company") return <Navigate to="/" replace />;
   return children;
 }
 
@@ -43,6 +54,16 @@ export default function App() {
         element={
           <RequireAuth>
             <FarmerOnboarding />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/onboarding/company"
+        element={
+          <RequireAuth>
+            <RequireCompany>
+              <CompanyOnboarding />
+            </RequireCompany>
           </RequireAuth>
         }
       />
@@ -65,6 +86,20 @@ export default function App() {
         <Route path="/farmer/finance" element={<FinancePage />} />
         <Route path="/farmer/ai" element={<AIAdvisor />} />
         <Route path="/farmer/scan" element={<CropScanner />} />
+        <Route path="/farmer/marketplace" element={<Marketplace />} />
+        <Route path="/farmer/equipment" element={<EquipmentLabor />} />
+      </Route>
+
+      <Route
+        element={
+          <RequireAuth>
+            <RequireCompany>
+              <CompanyLayout />
+            </RequireCompany>
+          </RequireAuth>
+        }
+      >
+        <Route path="/company" element={<CompanyPortal />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

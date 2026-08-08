@@ -6,6 +6,16 @@ from app.models.weather import WeatherData, WeatherAlert
 from app.models.finance import Budget, Expense, Income
 from app.models.ai import AIMemory, AIRecommendation, OutcomeLog
 from app.models.scan import CropScan
+from app.models.marketplace import (
+    Product, Inventory, Order, OrderItem, ProductReview,
+    PRODUCT_CATEGORIES, ORDER_STATUSES, PAYMENT_STATUSES,
+)
+from app.models.company import CompanyVerification, VERIFICATION_STATUSES
+from app.models.equipment_labor import (
+    EquipmentListing, EquipmentBooking, LaborPost, LaborApplication,
+    MACHINE_TYPES, EQUIPMENT_BOOKING_STATUSES,
+    LABOR_TYPES, LABOR_POST_STATUSES, LABOR_APPLICATION_STATUSES,
+)
 
 __all__ = [
     "User",
@@ -26,4 +36,23 @@ __all__ = [
     "AIRecommendation",
     "OutcomeLog",
     "CropScan",
+    "Product",
+    "Inventory",
+    "Order",
+    "OrderItem",
+    "ProductReview",
+    "CompanyVerification",
+    "EquipmentListing",
+    "EquipmentBooking",
+    "LaborPost",
+    "LaborApplication",
+    "PRODUCT_CATEGORIES",
+    "ORDER_STATUSES",
+    "PAYMENT_STATUSES",
+    "VERIFICATION_STATUSES",
+    "MACHINE_TYPES",
+    "EQUIPMENT_BOOKING_STATUSES",
+    "LABOR_TYPES",
+    "LABOR_POST_STATUSES",
+    "LABOR_APPLICATION_STATUSES",
 ]

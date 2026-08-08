@@ -6,6 +6,8 @@ export default function PublicHome() {
   const dest = user
     ? user.role === "farmer"
       ? "/farmer"
+      : user.role === "company"
+      ? "/company"
       : "/"
     : "/auth/register";
 
@@ -33,7 +35,7 @@ export default function PublicHome() {
           )}
         </div>
         <p style={{ marginTop: 32, fontSize: 12, opacity: 0.6 }}>
-          Phase 0 · Foundation — auth, onboarding, farm & field management
+          Phase 3 · Ecosystem — marketplace, company portal & farmer-to-farmer rentals
         </p>
       </div>
     </div>

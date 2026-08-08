@@ -10,6 +10,8 @@ const NAV = [
   { to: "/farmer/ai", label: "AI" },
   { to: "/farmer/tasks", label: "Tasks" },
   { to: "/farmer/finance", label: "Finance" },
+  { to: "/farmer/marketplace", label: "Market" },
+  { to: "/farmer/equipment", label: "Equipment" },
 ];
 
 export default function Layout() {

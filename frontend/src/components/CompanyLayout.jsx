@@ -1,0 +1,49 @@
+import { Outlet, Link, useNavigate, NavLink } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
+const NAV = [
+  { to: "/company", label: "Dashboard", end: true },
+];
+
+export default function CompanyLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const doLogout = () => {
+    logout();
+    navigate("/");
+  };
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="container topbar-inner">
+          <Link to="/company" className="brand">
+            <span className="brand-mark" /> CropTech
+          </Link>
+          <div className="topbar-right">
+            <span className="muted">{user?.name}</span>
+            <button onClick={doLogout}>Log out</button>
+          </div>
+        </div>
+      </header>
+      <nav className="subnav">
+        <div className="container subnav-inner">
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) => "nav-link" + (isActive ? " active" : "")}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+      <main className="container page">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
