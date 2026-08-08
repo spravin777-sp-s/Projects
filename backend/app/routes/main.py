@@ -8,7 +8,7 @@ def index():
     return jsonify({
         "name": "CropTech Console API",
         "status": "ok",
-        "phase": "5-cinematic-polish",
+        "phase": "6-admin-scale",
     })
 
 

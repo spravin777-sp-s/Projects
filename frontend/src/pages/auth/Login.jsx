@@ -17,7 +17,9 @@ export default function Login() {
     setBusy(true);
     try {
       const user = await login(form);
-      navigate(user.role === "farmer" ? "/farmer" : "/");
+      navigate(user.role === "admin" ? "/admin"
+        : user.role === "farmer" ? "/farmer"
+        : "/company");
     } catch (err) {
       setError(err.response?.data?.error || "Could not log in. Check your details.");
     } finally {

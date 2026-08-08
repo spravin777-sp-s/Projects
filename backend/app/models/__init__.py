@@ -33,6 +33,7 @@ from app.models.community import (
 )
 from app.models.gamification import StreakRecord, Badge
 from app.models.notifications import NotificationChannel, SmsDelivery
+from app.models.admin import AuditLog, AlertRule, SystemMetric
 
 __all__ = [
     "User",
@@ -99,4 +100,8 @@ __all__ = [
     "Badge",
     "NotificationChannel",
     "SmsDelivery",
+    # Phase 6
+    "AuditLog",
+    "AlertRule",
+    "SystemMetric",
 ]

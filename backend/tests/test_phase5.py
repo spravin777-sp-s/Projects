@@ -57,9 +57,9 @@ def _create_task(client, headers, title="Irrigate field"):
 # ==========================================================================
 
 class TestGamification:
-    def test_phase_indicator_is_5(self, client):
+    def test_phase_indicator_is_6(self, client):
         res = client.get("/")
-        assert res.get_json()["phase"] == "5-cinematic-polish"
+        assert res.get_json()["phase"] == "6-admin-scale"
 
     def test_first_scan_awards_first_scan_badge(self, client, app):
         headers, user = register_farmer(client)

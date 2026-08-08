@@ -5,6 +5,7 @@ from flask_jwt_extended import (
     get_jwt_identity,
     jwt_required,
 )
+from flask_limiter.util import get_remote_address
 
 from app.extensions import db
 from app.models.profile import FarmerProfile, CompanyProfile
@@ -15,6 +16,11 @@ auth_bp = Blueprint("auth", __name__)
 
 # Role choices exposed to the public; admin intentionally excluded.
 PUBLIC_ROLES = ("farmer", "company")
+
+# Stricter limits on auth endpoints to resist brute-force (Part L.6).
+# Decorators are applied at registration time in create_app to access the limiter.
+_LOGIN_LIMIT = "10 per minute"
+_REGISTER_LIMIT = "5 per minute"
 
 
 @auth_bp.route("/roles", methods=["GET"])

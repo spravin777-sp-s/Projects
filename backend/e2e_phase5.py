@@ -90,8 +90,8 @@ def main():
         # ==================================================================
         print("\n--- 0. Phase indicator ---")
         res = client.get("/")
-        check("Phase is 5-cinematic-polish",
-              res.get_json().get("phase") == "5-cinematic-polish")
+        check("Phase is 6-admin-scale",
+              res.get_json().get("phase") == "6-admin-scale")
 
         # ==================================================================
         print("\n--- 1. Gamification: scan streaks + badges ---")

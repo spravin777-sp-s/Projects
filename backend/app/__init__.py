@@ -1,6 +1,9 @@
 import os
 
 from flask import Flask, jsonify
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+
 from app.config import get_config
 from app.extensions import cors, db, jwt, migrate
 
@@ -13,6 +16,17 @@ def create_app(config_object=None):
     migrate.init_app(app, db)
     jwt.init_app(app)
     cors.init_app(app, origins=app.config["CORS_ORIGINS"], supports_credentials=True)
+
+    # Rate-limiting (Part L.6 — scale hardening). In-memory for dev; set
+    # RATELIMIT_STORAGE_URI to a Redis URL in production for multi-worker.
+    limiter = Limiter(
+        key_func=get_remote_address,
+        app=app,
+        default_limits=["200 per minute", "5 per second"],
+        storage_uri=app.config.get("RATELIMIT_STORAGE_URI", "memory://"),
+        headers_enabled=True,
+    )
+    app.limiter = limiter  # so routes can apply stricter limits if needed
 
     from app import models  # noqa: F401  (register models for migrations)
 
@@ -35,6 +49,7 @@ def create_app(config_object=None):
     from app.routes.experts import experts_bp
     from app.routes.community import community_bp
     from app.routes.gamification import gamification_bp
+    from app.routes.admin import admin_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
@@ -56,6 +71,13 @@ def create_app(config_object=None):
     app.register_blueprint(experts_bp, url_prefix="/api/experts")
     app.register_blueprint(community_bp, url_prefix="/api/community")
     app.register_blueprint(gamification_bp, url_prefix="/api/gamification")
+    app.register_blueprint(admin_bp, url_prefix="/api/admin")
+
+    # Stricter rate limits on auth endpoints (Part L.6 — brute-force resistance)
+    from app.routes.auth import login as _login, register as _register
+    from app.routes.auth import _LOGIN_LIMIT, _REGISTER_LIMIT
+    limiter.limit(_LOGIN_LIMIT)(_login)
+    limiter.limit(_REGISTER_LIMIT)(_register)
 
     @jwt.user_lookup_loader
     def _user_lookup(_jwt_header, jwt_data):

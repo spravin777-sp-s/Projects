@@ -553,3 +553,81 @@ export async function listSmsChannels() {
   const { data } = await api.get("/notifications/sms-channels");
   return data.channels;
 }
+
+// ---- Admin OS (Part L) ----
+export async function getAdminOverview() {
+  const { data } = await api.get("/admin/");
+  return data;
+}
+
+export async function listAdminFarmers(params = {}) {
+  const { data } = await api.get("/admin/farmers", { params });
+  return data;
+}
+
+export async function suspendFarmer(id) {
+  const { data } = await api.post(`/admin/farmers/${id}/suspend`);
+  return data;
+}
+
+export async function reactivateFarmer(id) {
+  const { data } = await api.post(`/admin/farmers/${id}/reactivate`);
+  return data;
+}
+
+export async function verifyFarmer(id) {
+  const { data } = await api.post(`/admin/farmers/${id}/verify`);
+  return data;
+}
+
+export async function listAdminCompanies() {
+  const { data } = await api.get("/admin/companies");
+  return data.companies;
+}
+
+export async function reviewCompanyVerification(verId, decision, rejectionReason) {
+  const { data } = await api.post(`/admin/verification/${verId}/review`, {
+    decision, rejection_reason: rejectionReason,
+  });
+  return data;
+}
+
+export async function getAdminAIControl() {
+  const { data } = await api.get("/admin/ai");
+  return data;
+}
+
+export async function listAlertRules() {
+  const { data } = await api.get("/admin/alerts/rules");
+  return data.rules;
+}
+
+export async function createAlertRule(payload) {
+  const { data } = await api.post("/admin/alerts/rules", payload);
+  return data.rule;
+}
+
+export async function toggleAlertRule(id, enabled) {
+  const { data } = await api.patch(`/admin/alerts/rules/${id}`, { enabled });
+  return data.rule;
+}
+
+export async function deleteAlertRule(id) {
+  const { data } = await api.delete(`/admin/alerts/rules/${id}`);
+  return data;
+}
+
+export async function listAuditLogs(params = {}) {
+  const { data } = await api.get("/admin/audit-logs", { params });
+  return data;
+}
+
+export async function getSystemHealth() {
+  const { data } = await api.get("/admin/system-health");
+  return data;
+}
+
+export async function getModerationQueue() {
+  const { data } = await api.get("/admin/moderation");
+  return data;
+}

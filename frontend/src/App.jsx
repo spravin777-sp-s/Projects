@@ -23,6 +23,15 @@ import RegionalAlerts from "./pages/farmer/RegionalAlerts";
 import Experts from "./pages/farmer/Experts";
 import Community from "./pages/farmer/Community";
 import CompanyPortal from "./pages/company/CompanyPortal";
+import AdminLayout from "./components/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminFarmers from "./pages/admin/AdminFarmers";
+import AdminCompanies from "./pages/admin/AdminCompanies";
+import AdminAIControl from "./pages/admin/AdminAIControl";
+import AdminAlertRules from "./pages/admin/AdminAlertRules";
+import AdminAuditLogs from "./pages/admin/AdminAuditLogs";
+import AdminModeration from "./pages/admin/AdminModeration";
+import AdminSystemHealth from "./pages/admin/AdminSystemHealth";
 import Layout from "./components/Layout";
 import CompanyLayout from "./components/CompanyLayout";
 
@@ -42,6 +51,12 @@ function RequireFarmer({ children }) {
 function RequireCompany({ children }) {
   const { user } = useAuth();
   if (user?.role !== "company") return <Navigate to="/" replace />;
+  return children;
+}
+
+function RequireAdmin({ children }) {
+  const { user } = useAuth();
+  if (user?.role !== "admin") return <Navigate to="/" replace />;
   return children;
 }
 
@@ -110,6 +125,25 @@ export default function App() {
         }
       >
         <Route path="/company" element={<CompanyPortal />} />
+      </Route>
+
+      <Route
+        element={
+          <RequireAuth>
+            <RequireAdmin>
+              <AdminLayout />
+            </RequireAdmin>
+          </RequireAuth>
+        }
+      >
+        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/admin/farmers" element={<AdminFarmers />} />
+        <Route path="/admin/companies" element={<AdminCompanies />} />
+        <Route path="/admin/ai" element={<AdminAIControl />} />
+        <Route path="/admin/alerts" element={<AdminAlertRules />} />
+        <Route path="/admin/audit-logs" element={<AdminAuditLogs />} />
+        <Route path="/admin/moderation" element={<AdminModeration />} />
+        <Route path="/admin/system" element={<AdminSystemHealth />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

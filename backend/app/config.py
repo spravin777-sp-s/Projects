@@ -48,6 +48,8 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(seconds=60)
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(seconds=3600)
+    # Disable rate-limiting in tests so high-volume test runs don't get throttled
+    RATELIMIT_ENABLED = False
 
 
 class ProductionConfig(Config):

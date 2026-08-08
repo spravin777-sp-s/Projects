@@ -962,3 +962,90 @@ body.lite-mode .demo-globe-rotate { animation: none !important; }
   z-index: 1000;
   max-width: 90vw;
 }
+
+/* ===== Admin OS (Part L) ===== */
+.admin-topbar { background: var(--neutral-900); }
+.admin-mark { background: var(--amber) !important; }
+
+.section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--neutral-700);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 24px 0 4px;
+}
+
+.stat-sub { font-size: 11px; margin-top: 4px; }
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--neutral-700);
+  border-radius: 6px;
+  cursor: pointer;
+  margin-right: 4px;
+}
+.btn-sm:hover { background: var(--neutral-100); }
+.btn-sm.btn-warn { background: #fff3e0; color: var(--amber); border-color: var(--amber); }
+.btn-sm.btn-ok { background: var(--green-100); color: var(--green-700); border-color: var(--green-500); }
+
+.success {
+  background: var(--green-100);
+  border: 1px solid var(--green-500);
+  color: var(--green-700);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
+.small { font-size: 12px; }
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.admin-table th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--neutral-500);
+  border-bottom: 1px solid var(--border);
+  background: var(--neutral-100);
+}
+.admin-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-table tr:hover td { background: #fafafa; }
+
+.badge-muted { background: var(--neutral-100); color: var(--neutral-500); }
+.badge-priority {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  background: #fdecea;
+  color: var(--red);
+  text-transform: uppercase;
+}
