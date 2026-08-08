@@ -5,7 +5,9 @@ const NAV = [
   { to: "/farmer", label: "Home", end: true },
   { to: "/farmer/farm", label: "Farm" },
   { to: "/farmer/crops", label: "Crops" },
+  { to: "/farmer/scan", label: "Scan" },
   { to: "/farmer/weather", label: "Weather" },
+  { to: "/farmer/ai", label: "AI" },
   { to: "/farmer/tasks", label: "Tasks" },
   { to: "/farmer/finance", label: "Finance" },
 ];

@@ -4,6 +4,8 @@ from app.models.farm import Farm, Field, CropAssignment
 from app.models.task import Task, Notification
 from app.models.weather import WeatherData, WeatherAlert
 from app.models.finance import Budget, Expense, Income
+from app.models.ai import AIMemory, AIRecommendation, OutcomeLog
+from app.models.scan import CropScan
 
 __all__ = [
     "User",
@@ -20,4 +22,8 @@ __all__ = [
     "Budget",
     "Expense",
     "Income",
+    "AIMemory",
+    "AIRecommendation",
+    "OutcomeLog",
+    "CropScan",
 ]

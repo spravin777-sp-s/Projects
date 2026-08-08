@@ -25,6 +25,8 @@ def create_app(config_object=None):
     from app.routes.weather import weather_bp
     from app.routes.finance import finance_bp
     from app.routes.dashboard import dashboard_bp
+    from app.routes.ai import ai_bp
+    from app.routes.scan import scan_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
@@ -35,6 +37,8 @@ def create_app(config_object=None):
     app.register_blueprint(weather_bp, url_prefix="/api/weather")
     app.register_blueprint(finance_bp, url_prefix="/api/finance")
     app.register_blueprint(dashboard_bp, url_prefix="/api/dashboard")
+    app.register_blueprint(ai_bp, url_prefix="/api/ai")
+    app.register_blueprint(scan_bp, url_prefix="/api/scan")
 
     @jwt.user_lookup_loader
     def _user_lookup(_jwt_header, jwt_data):

@@ -12,6 +12,8 @@ import WeatherCenter from "./pages/farmer/WeatherCenter";
 import TasksPage from "./pages/farmer/TasksPage";
 import FinancePage from "./pages/farmer/FinancePage";
 import CropsPage from "./pages/farmer/CropsPage";
+import AIAdvisor from "./pages/farmer/AIAdvisor";
+import CropScanner from "./pages/farmer/CropScanner";
 import Layout from "./components/Layout";
 
 function RequireAuth({ children }) {
@@ -61,6 +63,8 @@ export default function App() {
         <Route path="/farmer/weather" element={<WeatherCenter />} />
         <Route path="/farmer/tasks" element={<TasksPage />} />
         <Route path="/farmer/finance" element={<FinancePage />} />
+        <Route path="/farmer/ai" element={<AIAdvisor />} />
+        <Route path="/farmer/scan" element={<CropScanner />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

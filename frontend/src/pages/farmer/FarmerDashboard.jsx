@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { getDashboard, completeTask } from "../../api/endpoints";
+import { getDashboard, completeTask, acceptRecommendation, ignoreRecommendation } from "../../api/endpoints";
 
 const PRIORITY_COLORS = { low: "var(--neutral-500)", medium: "var(--sky)", high: "var(--amber)", critical: "var(--red)" };
 
@@ -41,6 +41,16 @@ export default function FarmerDashboard() {
     load();
   };
 
+  const handleAcceptRec = async (recId) => {
+    await acceptRecommendation(recId);
+    load();
+  };
+
+  const handleIgnoreRec = async (recId) => {
+    await ignoreRecommendation(recId);
+    load();
+  };
+
   return (
     <div>
       <div className="dash-head">
@@ -67,7 +77,7 @@ export default function FarmerDashboard() {
           {dash.brief.lines.map((line, i) => <li key={i}>{line}</li>)}
         </ul>
         <div className="why">
-          {dash.brief.is_ai ? "AI-generated · tap any line for Why?" : "Rule-based summary · AI Daily Brief arrives in Phase 2."}
+          {dash.brief.is_ai ? "AI-generated · tap any line for Why?" : "Rule-based summary · connects to LLM when API key is configured."}
         </div>
       </div>
 
@@ -186,6 +196,35 @@ export default function FarmerDashboard() {
           </div>
         </div>
       </div>
+
+      {/* AI Recommendations (Part G.2 — AI Action Engine) */}
+      {dash.recommendations && dash.recommendations.length > 0 && (
+        <div className="panel" style={{ marginTop: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h3 style={{ margin: 0 }}>🤖 AI Recommendations ({dash.recommendations.length})</h3>
+            <Link to="/farmer/ai" className="btn secondary" style={{ width: "auto", fontSize: 13, padding: "6px 10px" }}>All</Link>
+          </div>
+          <ul className="list" style={{ marginTop: 12 }}>
+            {dash.recommendations.slice(0, 3).map((rec) => (
+              <li key={rec.id} style={{ flexDirection: "column", alignItems: "stretch" }}>
+                <div style={{ width: "100%" }}>
+                  <span style={{ color: PRIORITY_COLORS[rec.priority] }}>●</span> <strong>{rec.title}</strong>
+                  <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>{rec.body}</p>
+                </div>
+                {rec.status === "issued" && (
+                  <div className="row-actions" style={{ marginTop: 8 }}>
+                    <button className="btn" style={{ width: "auto", padding: "6px 10px", fontSize: 13 }} onClick={() => handleAcceptRec(rec.id)}>✓ Accept → Task</button>
+                    <button className="btn secondary" style={{ width: "auto", padding: "6px 10px", fontSize: 13 }} onClick={() => handleIgnoreRec(rec.id)}>✕ Ignore</button>
+                  </div>
+                )}
+                {rec.status === "accepted" && rec.task_id && (
+                  <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>→ Task created (#{rec.task_id})</div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

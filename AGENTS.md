@@ -34,7 +34,7 @@ Then land directly on dashboard. Everything else (Farm, Land, Soil, Water, Finan
 ## Build phases (phase-gated, human-approval STOP at each end)
 - Phase 0 — Foundation: auth, roles, Fast Path onboarding, core farm/field CRUD, PostgreSQL schema for core entities. ✅ COMPLETE
 - Phase 1 — MVP Farmer OS: Master Dashboard (real data, no AI yet), Weather Center (2D map), Crop Management, Task Center, Notification Center, basic Finance. ✅ COMPLETE
-- Phase 2 — Intelligence Layer: AI Advisor + Daily Brief, Crop Scanner, AI Memory, Closing-the-Loop, global explainability. ← NEXT
+- Phase 2 — Intelligence Layer: AI Advisor + Daily Brief, Crop Scanner, AI Memory, Closing-the-Loop, global explainability. ✅ COMPLETE
 - Phase 3 — Ecosystem: Marketplace, Company Portal, Company Verification, Equipment & Labor Marketplace.
 - Phase 4 — India-Specific Differentiators: Schemes & Insurance, Regional Pest Network, Expert Consultation, Community.
 - Phase 5 — Cinematic & Polish: Weather Globe (3D), public-site cinematic, Gamification, Offline-first hardening.
@@ -42,16 +42,18 @@ Then land directly on dashboard. Everything else (Farm, Land, Soil, Water, Finan
 
 Each phase independently demoable.
 
-## Current build state (Phase 1 — COMPLETE, commit 662115e)
-- **Backend:** Flask + SQLAlchemy + Flask-Migrate (Alembic) + Flask-JWT-Extended + Flask-CORS. SQLite dev (`backend/dev.db`, gitignored), Postgres via `DATABASE_URL`. Tests via pytest (38 passing).
+## Current build state (Phase 2 — COMPLETE)
+- **Backend:** Flask + SQLAlchemy + Flask-Migrate (Alembic) + Flask-JWT-Extended + Flask-CORS. SQLite dev (`backend/dev.db`, gitignored), Postgres via `DATABASE_URL`. Tests via pytest (63 passing).
 - **Frontend:** Vite + React 18 + React Router 6 + Axios. Dev server port 5173, proxies `/api` → `:5000`.
-- Models: `User` (Role enum), `FarmerProfile`, `CompanyProfile`, `Farm`, `Field`, `CropAssignment`, `Task`, `Notification`, `WeatherData`, `WeatherAlert`, `Budget`, `Expense`, `Income`.
-- Routes: `auth`, `onboarding`, `farms`, `tasks` (CRUD + complete), `notifications` (list/read/mark-all), `weather` (current/alerts/map), `finance` (budget/expenses/income/summary), `dashboard` (aggregation endpoint), `main` (health).
-- Weather Service: Open-Meteo API (no key needed), 30-min cache, rule-based alerts (heavy rain, high temp, frost, wind).
-- Frontend pages: PublicHome, RoleSelect, RegisterFarmer, Login, FarmerOnboarding, FarmerDashboard (live data), FarmsPage, FieldDetail, WeatherCenter (7-day+24h forecast), TasksPage (CRUD+filter), FinancePage (budget+expenses+income), CropsPage.
-- Dashboard brief: rule-based contextual summary (weather, alerts, crops, tasks, profit). AI Daily Brief = Phase 2.
+- Models (17 tables): `User` (Role enum), `FarmerProfile`, `CompanyProfile`, `Farm`, `Field`, `CropAssignment`, `Task`, `Notification`, `WeatherData`, `WeatherAlert`, `Budget`, `Expense`, `Income`, `AIMemory`, `AIRecommendation`, `OutcomeLog`, `CropScan`.
+- Routes: `auth`, `onboarding`, `farms`, `tasks`, `notifications`, `weather`, `finance`, `dashboard`, `ai` (brief, recommendations generate/accept/ignore, outcome log, ask, memory list), `scan` (upload/analyze, history, confirm, follow-up), `main` (health — phase `2-intelligence-layer`).
+- Services: `weather_service` (Open-Meteo, 30-min cache, rule-based alerts), `ai_service` (LLM-pluggable via env, rule-based fallback, `generate_brief` with reasoning traces + epistemic types + confidence, `generate_recommendations`, `answer_question`), `memory_service` (scoped retrieval: long_term/seasonal/event/conversation, only relevant slice retrieved), `scanner_service` (rule-based crop scan analysis: health score, issue detection, confidence, recommended action).
+- Frontend pages: PublicHome, RoleSelect, RegisterFarmer, Login, FarmerOnboarding, FarmerDashboard (AI brief + recommendations panel), FarmsPage, FieldDetail, WeatherCenter, TasksPage, FinancePage, CropsPage, AIAdvisor (Brief/Recommendations/Ask/Memory tabs, Why? explainability, accept/ignore, outcome logging, epistemic badges), CropScanner (upload + history with confirm/follow-up, safety disclaimer).
+- Dashboard brief: now uses `ai_service.generate_brief()` — every line has reasoning trace (epistemic_type + confidence + source). `is_ai` flag set true when LLM configured, false for rule-based (clearly labeled).
+- Closing the loop: recommendation → accept → task created → outcome logged → AI memory updated (event scope, source=outcome). Verified E2E.
+- Global explainability: Why? button on every brief line (dashboard + AI Advisor), every recommendation, every AI answer — reveals reasoning trace.
 
-## Key conventions & gotchas (learned during Phase 0 + 1)
+## Key conventions & gotchas (learned during Phase 0 + 1 + 2)
 - **JWT identity stored as `str(user.id)`** at token creation. ALWAYS wrap `get_jwt_identity()` with `uid_from_identity()` (in `utils/validators.py`) at the route boundary to convert back to int. Forgetting this breaks all authenticated routes.
 - **Role is an enum column** on User, NOT a relationship table.
 - **Serialization nesting:** `Farm.to_dict(include_fields=True)` MUST pass `include_crops=True` down to `Field.to_dict`, or `crop_assignments` silently vanish from list/detail responses.
@@ -60,7 +62,10 @@ Each phase independently demoable.
 - Config `SECRET_KEY` and `JWT_SECRET_KEY` default to 32+ bytes to silence Flask-JWT-Extended warnings.
 - **SQLite datetime tzinfo:** SQLite strips timezone info from stored datetimes. When comparing a DB-loaded datetime with `datetime.now(timezone.utc)`, always normalize with a `_to_aware()` helper (see `weather_service.py`). This caused a 500 in production that tests missed because in-memory test SQLite returned `cached=None`.
 - **Weather API:** Open-Meteo (no key required), `weather_service.get_weather_for_user()` caches 30 min per user, generates rule-based alerts. The `requests` library is the only external dep added.
-- **Dashboard endpoint:** `/api/dashboard` aggregates weather, farm stats, tasks, finance, crops, alerts, and a rule-based brief in one call. The brief is clearly labeled `is_ai: false` until Phase 2.
+- **Dashboard endpoint:** `/api/dashboard` aggregates weather, farm stats, tasks, finance, crops, alerts, AI brief (via `ai_service.generate_brief`), and AI recommendations in one call.
+- **AI service is LLM-pluggable:** `ai_service.py` checks for env config (API key/model). Without it, falls back to rule-based. Both paths return the same shape: `{lines, reasoning[], is_ai}`. Never expose raw LLM output without epistemic labeling.
+- **SQLAlchemy `Query.get()` deprecation:** use `db.session.get(Model, id)` instead of `Model.query.get(id)` to silence warnings.
+- **Memory retrieval is scoped:** `memory_service.retrieve_relevant()` filters by scope (long_term/seasonal/event/conversation) and recency — never dump the whole memory table into an LLM prompt.
 
 ## Run commands
 - Backend: `cd backend && uv run flask --app app db upgrade && uv run flask --app app run --port 5000`
@@ -69,15 +74,16 @@ Each phase independently demoable.
 - API base: `/api`. All routes prefixed `/api`.
 
 ## Key file map
-- backend/app/__init__.py — Flask app factory, blueprints registered, jwt.user_lookup_loader (str→int)
+- backend/app/__init__.py — Flask app factory, blueprints registered (auth, onboarding, farms, tasks, notifications, weather, finance, dashboard, ai, scan, main), jwt.user_lookup_loader (str→int)
 - backend/app/extensions.py — db, jwt, cors, migrate instances (separated to avoid circular imports)
 - backend/app/config.py — config (dev/prod/test)
-- backend/app/models/ — user.py, profile.py, farm.py, task.py (Task+Notification), weather.py (WeatherData+WeatherAlert), finance.py (Budget+Expense+Income), __init__.py (registers all)
-- backend/app/routes/ — auth.py, onboarding.py, farms.py, tasks.py, notifications.py, weather.py, finance.py, dashboard.py, main.py
-- backend/app/services/weather_service.py — Open-Meteo integration, 30-min cache, rule-based alert generation
+- backend/app/models/ — user.py, profile.py, farm.py, task.py (Task+Notification), weather.py (WeatherData+WeatherAlert), finance.py (Budget+Expense+Income), ai.py (AIMemory+AIRecommendation+OutcomeLog), scan.py (CropScan), __init__.py (registers all)
+- backend/app/routes/ — auth.py, onboarding.py, farms.py, tasks.py, notifications.py, weather.py, finance.py, dashboard.py, ai.py (brief, recommendations, ask, memory), scan.py (upload, history, confirm, follow-up), main.py (phase indicator)
+- backend/app/services/ — weather_service.py (Open-Meteo), ai_service.py (LLM-pluggable + rule-based fallback), memory_service.py (scoped retrieval), scanner_service.py (rule-based crop scan analysis)
 - backend/app/utils/validators.py — validate_phone, validate_password, uid_from_identity
-- backend/tests/ — conftest.py (auth_headers helper), test_auth.py, test_onboarding.py, test_farms.py, test_tasks.py, test_notifications.py, test_weather.py, test_finance.py, test_dashboard.py
-- frontend/src/ — api/ (client.js, endpoints.js), context/AuthContext.jsx, pages/farmer/ (FarmerDashboard, FarmsPage, FieldDetail, WeatherCenter, TasksPage, FinancePage, CropsPage), components/Layout.jsx, styles/global.css
+- backend/tests/ — conftest.py (auth_headers helper), test_auth.py, test_onboarding.py, test_farms.py, test_tasks.py, test_notifications.py, test_weather.py, test_finance.py, test_dashboard.py, test_ai.py, test_scanner.py
+- backend/migrations/versions/ — phase0 (a454b0c97bed), phase1 (eb17e9deffe8), phase2 (528ce4028959)
+- frontend/src/ — api/ (client.js, endpoints.js — getAIBrief, getAIRecommendations, generateAIRecommendations, acceptRecommendation, ignoreRecommendation, logOutcome, askAI, listAIMemory, uploadScan, listScans, confirmScan, followUpScan), context/AuthContext.jsx, pages/farmer/ (FarmerDashboard, FarmsPage, FieldDetail, WeatherCenter, TasksPage, FinancePage, CropsPage, AIAdvisor, CropScanner), components/Layout.jsx (nav includes Scan+AI), styles/global.css
 
 ## Notes
 - Environment: Python 3.13.14, uv 0.12.0. No Postgres/Supabase installed locally; SQLite for dev.

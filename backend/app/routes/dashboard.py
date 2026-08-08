@@ -96,15 +96,21 @@ def get_dashboard():
     profit = total_income - total_expenses
     remaining = total_budget - total_expenses
 
-    # --- Rule-based brief (no AI; Phase 2 replaces this with the AI Daily Brief) ---
-    brief_lines = _build_brief(
-        farms=farms,
-        active_crops=active_crops,
-        weather=weather,
-        weather_desc=weather_desc,
-        tasks_today=tasks_today,
-        active_alerts=active_alerts,
-        profit=profit,
+    # --- AI Daily Brief (Part G.1: uses AI service with reasoning traces) ---
+    from app.services import ai_service
+    from app.models.ai import AIRecommendation
+    brief_result = ai_service.generate_brief(uid)
+    brief_lines = brief_result["lines"]
+    brief_is_ai = brief_result["is_ai"]
+    brief_reasoning = brief_result.get("reasoning", [])
+
+    # Recent AI recommendations (Part G.2 — AI Action Engine)
+    pending_recs = (
+        AIRecommendation.query
+        .filter_by(owner_id=uid, status="issued")
+        .order_by(AIRecommendation.created_at.desc())
+        .limit(5)
+        .all()
     )
 
     return jsonify({
@@ -151,45 +157,13 @@ def get_dashboard():
             }
             for c in active_crops
         ],
+        "recommendations": [r.to_dict() for r in pending_recs],
         "brief": {
             "lines": brief_lines,
-            "is_ai": False,
-            "note": "Rule-based summary. AI Daily Brief arrives in Phase 2.",
+            "is_ai": brief_is_ai,
+            "reasoning": brief_reasoning,
+            "note": "AI-generated · tap any line for Why?" if brief_is_ai else "Rule-based summary. Connects to LLM when API key is configured.",
         },
         "profile_completion": profile.completion_pct if profile else 0,
     })
 
-
-def _build_brief(farms, active_crops, weather, weather_desc, tasks_today, active_alerts, profit):
-    """Generate a simple rule-based brief. Replaced by AI in Phase 2."""
-    lines = []
-    if not farms:
-        lines.append("Welcome to your dashboard. Add your first farm to get started.")
-        return lines
-
-    if weather and weather_desc:
-        temp = f"{int(weather.temperature_c)}°C" if weather.temperature_c is not None else "—"
-        rain = (
-            f"{int(weather.rain_probability_pct)}% rain"
-            if weather.rain_probability_pct is not None else ""
-        )
-        lines.append(f"Weather: {weather_desc}, {temp}" + (f", {rain}" if rain else "."))
-
-    if active_alerts:
-        lines.append(f"{len(active_alerts)} weather alert(s) need attention.")
-
-    if active_crops:
-        crop_names = [c.crop_name for c in active_crops[:3]]
-        lines.append(f"Active crops: {', '.join(crop_names)}.")
-
-    if tasks_today:
-        lines.append(f"{len(tasks_today)} task(s) due today.")
-
-    if profit > 0:
-        lines.append(f"Your farm is profitable: +₹{int(profit):,}.")
-    elif profit < 0:
-        lines.append(f"Your farm is currently at a loss: ₹{int(profit):,}.")
-    else:
-        lines.append("Add income and expense records to see your profit.")
-
-    return lines

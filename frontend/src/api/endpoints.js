@@ -199,3 +199,70 @@ export async function getFinanceSummary(year) {
   const { data } = await api.get("/finance/summary", { params: year ? { year } : {} });
   return data;
 }
+
+// ---- AI ----
+export async function getAIBrief() {
+  const { data } = await api.get("/ai/brief");
+  return data.brief;
+}
+
+export async function listRecommendations(status) {
+  const { data } = await api.get("/ai/recommendations", { params: status ? { status } : {} });
+  return data.recommendations;
+}
+
+export async function generateRecommendations() {
+  const { data } = await api.post("/ai/recommendations/generate");
+  return data.recommendations;
+}
+
+export async function acceptRecommendation(id, note) {
+  const { data } = await api.post(`/ai/recommendations/${id}/accept`, { note });
+  return data;
+}
+
+export async function ignoreRecommendation(id, note) {
+  const { data } = await api.post(`/ai/recommendations/${id}/ignore`, { note });
+  return data.recommendation;
+}
+
+export async function logRecommendationOutcome(id, payload) {
+  const { data } = await api.post(`/ai/recommendations/${id}/outcome`, payload);
+  return data;
+}
+
+export async function askAI(question) {
+  const { data } = await api.post("/ai/ask", { question });
+  return data;
+}
+
+export async function listAIMemory(scope) {
+  const { data } = await api.get("/ai/memory", { params: scope ? { scope } : {} });
+  return data.memory;
+}
+
+// ---- Scanner ----
+export async function uploadScan(payload) {
+  const { data } = await api.post("/scan", payload);
+  return data.scan;
+}
+
+export async function listScans(fieldId) {
+  const { data } = await api.get("/scan", { params: fieldId ? { field_id: fieldId } : {} });
+  return data.scans;
+}
+
+export async function getScan(id) {
+  const { data } = await api.get(`/scan/${id}`);
+  return data.scan;
+}
+
+export async function confirmScan(id, confirmation, note) {
+  const { data } = await api.post(`/scan/${id}/confirm`, { confirmation, note });
+  return data.scan;
+}
+
+export async function followUpScan(id, result) {
+  const { data } = await api.post(`/scan/${id}/follow-up`, { result });
+  return data.scan;
+}
