@@ -32,9 +32,9 @@ Then land directly on dashboard. Everything else (Farm, Land, Soil, Water, Finan
 - **Cinematic lives on marketing site + onboarding hero**; in-dashboard stays calm/high-contrast for 6am legibility. Weather Globe is progressive enhancement; 2D map is default fallback for low-end/offline.
 
 ## Build phases (phase-gated, human-approval STOP at each end)
-- Phase 0 — Foundation: auth, roles, Fast Path onboarding, core farm/field CRUD, PostgreSQL schema for core entities. ← CURRENT
-- Phase 1 — MVP Farmer OS: Master Dashboard (real data, no AI yet), Weather Center (2D map), Crop Management, Task Center, Notification Center, basic Finance.
-- Phase 2 — Intelligence Layer: AI Advisor + Daily Brief, Crop Scanner, AI Memory, Closing-the-Loop, global explainability.
+- Phase 0 — Foundation: auth, roles, Fast Path onboarding, core farm/field CRUD, PostgreSQL schema for core entities. ✅ COMPLETE
+- Phase 1 — MVP Farmer OS: Master Dashboard (real data, no AI yet), Weather Center (2D map), Crop Management, Task Center, Notification Center, basic Finance. ✅ COMPLETE
+- Phase 2 — Intelligence Layer: AI Advisor + Daily Brief, Crop Scanner, AI Memory, Closing-the-Loop, global explainability. ← NEXT
 - Phase 3 — Ecosystem: Marketplace, Company Portal, Company Verification, Equipment & Labor Marketplace.
 - Phase 4 — India-Specific Differentiators: Schemes & Insurance, Regional Pest Network, Expert Consultation, Community.
 - Phase 5 — Cinematic & Polish: Weather Globe (3D), public-site cinematic, Gamification, Offline-first hardening.
@@ -42,20 +42,25 @@ Then land directly on dashboard. Everything else (Farm, Land, Soil, Water, Finan
 
 Each phase independently demoable.
 
-## Current build state (Phase 0 — COMPLETE, commit 2c22194)
-- **Backend:** Flask + SQLAlchemy + Flask-Migrate (Alembic) + Flask-JWT-Extended + Flask-CORS. SQLite dev (`backend/dev.db`, gitignored), Postgres via `DATABASE_URL`. Tests via pytest (17 passing).
+## Current build state (Phase 1 — COMPLETE, commit 662115e)
+- **Backend:** Flask + SQLAlchemy + Flask-Migrate (Alembic) + Flask-JWT-Extended + Flask-CORS. SQLite dev (`backend/dev.db`, gitignored), Postgres via `DATABASE_URL`. Tests via pytest (38 passing).
 - **Frontend:** Vite + React 18 + React Router 6 + Axios. Dev server port 5173, proxies `/api` → `:5000`.
-- Models: `User` (Role enum column ADMIN/COMPANY/FARMER), `FarmerProfile`, `CompanyProfile`, `Farm`, `Field`, `CropAssignment`.
-- Routes: `auth` (register/login JWT access+refresh), `onboarding` (Fast Path 3-step + crops list + completion %), `farms` (CRUD + fields + crop assignment, ownership-scoped), `main` (health).
-- Frontend pages: PublicHome, RoleSelect, RegisterFarmer, Login, FarmerOnboarding (3-step), FarmerDashboard (setup progress), FarmsPage (CRUD), FieldDetail (digital-twin stub).
+- Models: `User` (Role enum), `FarmerProfile`, `CompanyProfile`, `Farm`, `Field`, `CropAssignment`, `Task`, `Notification`, `WeatherData`, `WeatherAlert`, `Budget`, `Expense`, `Income`.
+- Routes: `auth`, `onboarding`, `farms`, `tasks` (CRUD + complete), `notifications` (list/read/mark-all), `weather` (current/alerts/map), `finance` (budget/expenses/income/summary), `dashboard` (aggregation endpoint), `main` (health).
+- Weather Service: Open-Meteo API (no key needed), 30-min cache, rule-based alerts (heavy rain, high temp, frost, wind).
+- Frontend pages: PublicHome, RoleSelect, RegisterFarmer, Login, FarmerOnboarding, FarmerDashboard (live data), FarmsPage, FieldDetail, WeatherCenter (7-day+24h forecast), TasksPage (CRUD+filter), FinancePage (budget+expenses+income), CropsPage.
+- Dashboard brief: rule-based contextual summary (weather, alerts, crops, tasks, profit). AI Daily Brief = Phase 2.
 
-## Key conventions & gotchas (learned during Phase 0)
+## Key conventions & gotchas (learned during Phase 0 + 1)
 - **JWT identity stored as `str(user.id)`** at token creation. ALWAYS wrap `get_jwt_identity()` with `uid_from_identity()` (in `utils/validators.py`) at the route boundary to convert back to int. Forgetting this breaks all authenticated routes.
 - **Role is an enum column** on User, NOT a relationship table.
 - **Serialization nesting:** `Farm.to_dict(include_fields=True)` MUST pass `include_crops=True` down to `Field.to_dict`, or `crop_assignments` silently vanish from list/detail responses.
 - **Migrations:** the `migrations/` dir must NOT pre-exist (even with just a README) before `flask db init`, or Alembic errors "Directory already exists and is not empty."
 - **extensions.py** is separated from `__init__.py` to avoid circular imports (models import `db`).
 - Config `SECRET_KEY` and `JWT_SECRET_KEY` default to 32+ bytes to silence Flask-JWT-Extended warnings.
+- **SQLite datetime tzinfo:** SQLite strips timezone info from stored datetimes. When comparing a DB-loaded datetime with `datetime.now(timezone.utc)`, always normalize with a `_to_aware()` helper (see `weather_service.py`). This caused a 500 in production that tests missed because in-memory test SQLite returned `cached=None`.
+- **Weather API:** Open-Meteo (no key required), `weather_service.get_weather_for_user()` caches 30 min per user, generates rule-based alerts. The `requests` library is the only external dep added.
+- **Dashboard endpoint:** `/api/dashboard` aggregates weather, farm stats, tasks, finance, crops, alerts, and a rule-based brief in one call. The brief is clearly labeled `is_ai: false` until Phase 2.
 
 ## Run commands
 - Backend: `cd backend && uv run flask --app app db upgrade && uv run flask --app app run --port 5000`
@@ -67,11 +72,12 @@ Each phase independently demoable.
 - backend/app/__init__.py — Flask app factory, blueprints registered, jwt.user_lookup_loader (str→int)
 - backend/app/extensions.py — db, jwt, cors, migrate instances (separated to avoid circular imports)
 - backend/app/config.py — config (dev/prod/test)
-- backend/app/models/ — user.py, profile.py, farm.py
-- backend/app/routes/ — auth.py, onboarding.py, farms.py, main.py
+- backend/app/models/ — user.py, profile.py, farm.py, task.py (Task+Notification), weather.py (WeatherData+WeatherAlert), finance.py (Budget+Expense+Income), __init__.py (registers all)
+- backend/app/routes/ — auth.py, onboarding.py, farms.py, tasks.py, notifications.py, weather.py, finance.py, dashboard.py, main.py
+- backend/app/services/weather_service.py — Open-Meteo integration, 30-min cache, rule-based alert generation
 - backend/app/utils/validators.py — validate_phone, validate_password, uid_from_identity
-- backend/tests/ — conftest.py, test_auth.py, test_onboarding.py, test_farms.py
-- frontend/src/ — api/ (client.js, endpoints.js), context/AuthContext.jsx, pages/, components/, styles/global.css
+- backend/tests/ — conftest.py (auth_headers helper), test_auth.py, test_onboarding.py, test_farms.py, test_tasks.py, test_notifications.py, test_weather.py, test_finance.py, test_dashboard.py
+- frontend/src/ — api/ (client.js, endpoints.js), context/AuthContext.jsx, pages/farmer/ (FarmerDashboard, FarmsPage, FieldDetail, WeatherCenter, TasksPage, FinancePage, CropsPage), components/Layout.jsx, styles/global.css
 
 ## Notes
 - Environment: Python 3.13.14, uv 0.12.0. No Postgres/Supabase installed locally; SQLite for dev.
