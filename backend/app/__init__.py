@@ -1,0 +1,65 @@
+import os
+
+from flask import Flask, jsonify
+from app.config import get_config
+from app.extensions import cors, db, jwt, migrate
+
+
+def create_app(config_object=None):
+    app = Flask(__name__)
+    app.config.from_object(config_object or get_config())
+
+    db.init_app(app)
+    migrate.init_app(app, db)
+    jwt.init_app(app)
+    cors.init_app(app, origins=app.config["CORS_ORIGINS"], supports_credentials=True)
+
+    from app import models  # noqa: F401  (register models for migrations)
+
+    from app.routes.main import main_bp
+    from app.routes.auth import auth_bp
+    from app.routes.onboarding import onboarding_bp
+    from app.routes.farms import farms_bp
+
+    app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp, url_prefix="/api/auth")
+    app.register_blueprint(onboarding_bp, url_prefix="/api/onboarding")
+    app.register_blueprint(farms_bp, url_prefix="/api/farms")
+
+    @jwt.user_lookup_loader
+    def _user_lookup(_jwt_header, jwt_data):
+        from app.models.user import User
+        from app.extensions import db as _db
+        identity = jwt_data["sub"]
+        try:
+            uid = int(identity)
+        except (TypeError, ValueError):
+            return None
+        return _db.session.get(User, uid)
+
+    @jwt.expired_token_loader
+    def _expired(_h, _d):
+        return jsonify({"error": "Token expired"}), 401
+
+    @jwt.invalid_token_loader
+    def _invalid(msg):
+        return jsonify({"error": "Invalid token", "detail": msg}), 401
+
+    @jwt.unauthorized_loader
+    def _unauthorized(msg):
+        return jsonify({"error": "Missing authorization", "detail": msg}), 401
+
+    @app.errorhandler(404)
+    def _nf(_e):
+        return jsonify({"error": "Not found"}), 404
+
+    @app.errorhandler(405)
+    def _mna(_e):
+        return jsonify({"error": "Method not allowed"}), 405
+
+    @app.errorhandler(500)
+    def _ise(e):
+        app.logger.exception("Internal server error: %s", e)
+        return jsonify({"error": "Internal server error"}), 500
+
+    return app
