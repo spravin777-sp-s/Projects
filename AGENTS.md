@@ -42,24 +42,37 @@ Then land directly on dashboard. Everything else (Farm, Land, Soil, Water, Finan
 
 Each phase independently demoable.
 
-## Current build conventions (Phase 0)
-- Backend: Flask + SQLAlchemy + Flask-Migrate + Flask-CORS. SQLite dev (`backend/dev.db`), Postgres via `DATABASE_URL`. Tests via pytest.
-- Run backend: `cd backend && uv run flask --app app run --port 5000` (or `uv run python -m app`).
-- Run tests: `cd backend && uv run pytest -q`.
-- Frontend: Vite + React + react-router-dom + axios. Dev server port 5173.
-- Run frontend: `cd frontend && npm run dev`.
+## Current build state (Phase 0 — COMPLETE, commit 2c22194)
+- **Backend:** Flask + SQLAlchemy + Flask-Migrate (Alembic) + Flask-JWT-Extended + Flask-CORS. SQLite dev (`backend/dev.db`, gitignored), Postgres via `DATABASE_URL`. Tests via pytest (17 passing).
+- **Frontend:** Vite + React 18 + React Router 6 + Axios. Dev server port 5173, proxies `/api` → `:5000`.
+- Models: `User` (Role enum column ADMIN/COMPANY/FARMER), `FarmerProfile`, `CompanyProfile`, `Farm`, `Field`, `CropAssignment`.
+- Routes: `auth` (register/login JWT access+refresh), `onboarding` (Fast Path 3-step + crops list + completion %), `farms` (CRUD + fields + crop assignment, ownership-scoped), `main` (health).
+- Frontend pages: PublicHome, RoleSelect, RegisterFarmer, Login, FarmerOnboarding (3-step), FarmerDashboard (setup progress), FarmsPage (CRUD), FieldDetail (digital-twin stub).
+
+## Key conventions & gotchas (learned during Phase 0)
+- **JWT identity stored as `str(user.id)`** at token creation. ALWAYS wrap `get_jwt_identity()` with `uid_from_identity()` (in `utils/validators.py`) at the route boundary to convert back to int. Forgetting this breaks all authenticated routes.
+- **Role is an enum column** on User, NOT a relationship table.
+- **Serialization nesting:** `Farm.to_dict(include_fields=True)` MUST pass `include_crops=True` down to `Field.to_dict`, or `crop_assignments` silently vanish from list/detail responses.
+- **Migrations:** the `migrations/` dir must NOT pre-exist (even with just a README) before `flask db init`, or Alembic errors "Directory already exists and is not empty."
+- **extensions.py** is separated from `__init__.py` to avoid circular imports (models import `db`).
+- Config `SECRET_KEY` and `JWT_SECRET_KEY` default to 32+ bytes to silence Flask-JWT-Extended warnings.
+
+## Run commands
+- Backend: `cd backend && uv run flask --app app db upgrade && uv run flask --app app run --port 5000`
+- Frontend: `cd frontend && npm run dev`
+- Tests: `cd backend && uv run pytest -q`
 - API base: `/api`. All routes prefixed `/api`.
-- Auth: Flask-JWT-Extended access tokens (short-lived) + refresh tokens. Passwords hashed (Werkzeug/argon2).
-- Migrations: Flask-Migrate (Alembic). Create DB: `uv run flask --app app db upgrade`.
 
 ## Key file map
-- backend/app/__init__.py — Flask app factory, extensions registered
+- backend/app/__init__.py — Flask app factory, blueprints registered, jwt.user_lookup_loader (str→int)
+- backend/app/extensions.py — db, jwt, cors, migrate instances (separated to avoid circular imports)
 - backend/app/config.py — config (dev/prod/test)
-- backend/app/models/ — SQLAlchemy models
-- backend/app/routes/ — API blueprints
-- backend/app/services/ — business logic
-- frontend/src/ — React app
+- backend/app/models/ — user.py, profile.py, farm.py
+- backend/app/routes/ — auth.py, onboarding.py, farms.py, main.py
+- backend/app/utils/validators.py — validate_phone, validate_password, uid_from_identity
+- backend/tests/ — conftest.py, test_auth.py, test_onboarding.py, test_farms.py
+- frontend/src/ — api/ (client.js, endpoints.js), context/AuthContext.jsx, pages/, components/, styles/global.css
 
 ## Notes
-- Environment: Python 3.13, Node 22, uv 0.12. No Postgres/Supabase installed locally yet; SQLite for dev.
-- Do NOT commit secrets, .env, dev.db, node_modules, __pycache__.
+- Environment: Python 3.13.14, uv 0.12.0. No Postgres/Supabase installed locally; SQLite for dev.
+- Do NOT commit secrets, .env, dev.db, node_modules, __pycache__, frontend/dist.
