@@ -25,6 +25,7 @@ backend/instance/
 # Node / frontend
 node_modules/
 frontend/dist/
+frontend/dev-dist/
 frontend/.vite/
 *.log
 npm-debug.log*
