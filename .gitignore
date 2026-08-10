@@ -40,3 +40,4 @@ Thumbs.db
 
 # Agent temp
 .agent_tmp/
+.agents_tmp/
